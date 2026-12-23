@@ -1,0 +1,7 @@
+stamp | method | map | steps | cells | planned_value | real_value | err_mean_cm | err_worst_cm | closest_cm
+2026-11-10_193216 | MARLAS live | map A (seed 20000) | 18/18 | 17 | 91.7 | 91.7 | 2.0 | 3.6 | 90.0
+2026-11-10_193753 | simple rule | map A (seed 20000) | 18/18 | 13 | 91.0 | 91.0 | 1.7 | 2.9 | 45.3
+2026-11-10_190532 | MARLAS live | map B (seed 20001) | 18/18 | 17 | 88.6 | 88.6 | 2.3 | 3.7 | 86.1
+2026-11-10_190720 | simple rule | map B (seed 20001) | 18/18 | 15 | 82.3 | 82.3 | 2.1 | 3.1 | 46.4
+2026-11-10_194046 | MARLAS live | map C (seed 20002) | 18/18 | 17 | 81.0 | 81.0 | 2.2 | 3.1 | 89.8
+2026-11-10_195226 | simple rule | map C (seed 20002) | 18/18 | 14 | 79.6 | 79.6 | 2.2 | 4.2 | 45.8

@@ -1,0 +1,2 @@
+# Only to flash firmware: Bitcraze's client, it has the cfloader command. Installed by 4_flash_firmware.command.
+cfclient==2026.8.1

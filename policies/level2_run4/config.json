@@ -1,0 +1,82 @@
+{
+ "args": {
+  "out": "run4",
+  "updates": 600,
+  "drones": 1024,
+  "steps": 128,
+  "lr": 0.0003,
+  "gamma": 0.99,
+  "lam": 0.95,
+  "epochs": 5,
+  "minibatch": 8192,
+  "clip": 0.2,
+  "threads": 5,
+  "seed": 4,
+  "curriculum": 0.0,
+  "bc": 40,
+  "init": null,
+  "eval_every": 20
+ },
+ "randomisation": {
+  "hover": [
+   0.55,
+   0.85
+  ],
+  "curve": [
+   1.0,
+   1.5
+  ],
+  "motor_tau": [
+   0.015,
+   0.06
+  ],
+  "att_tau": [
+   0.03,
+   0.12
+  ],
+  "att_gain": [
+   0.85,
+   1.15
+  ],
+  "tilt_bias": [
+   -0.03,
+   0.03
+  ],
+  "drag": [
+   0.0,
+   0.3
+  ],
+  "wind": [
+   0.0,
+   0.15
+  ],
+  "gust": [
+   0.0,
+   0.3
+  ],
+  "sag": [
+   0.0,
+   0.05
+  ],
+  "act_delay": [
+   0,
+   5
+  ],
+  "obs_delay": [
+   0,
+   3
+  ],
+  "pos_noise": [
+   0.0,
+   0.01
+  ],
+  "vel_noise": [
+   0.0,
+   0.05
+  ],
+  "tilt_noise": [
+   0.0,
+   0.02
+  ]
+ }
+}

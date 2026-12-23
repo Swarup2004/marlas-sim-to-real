@@ -1,0 +1,13 @@
+5 moves, 2000 maps (500000 to 501999), value as a share of the best possible (top 18 cells)
+
+if a drone has no safe move: try another order first (as in flight)
+  MARLAS        93.1% +- 0.3   runs that ended early: 0
+  Simple rule   91.8% +- 0.2   runs that ended early: 0
+  MARLAS minus simple rule: +1.4 +- 0.3 points, better on 1294, worse on 706 maps
+
+if a drone has no safe move: the run ends
+  MARLAS        93.1% +- 0.3   runs that ended early: 44
+  Simple rule   83.2% +- 0.8   runs that ended early: 525
+  MARLAS minus simple rule: +9.9 +- 0.8 points, better on 1469, worse on 530 maps
+
+  Random moves  50.5% +- 0.4

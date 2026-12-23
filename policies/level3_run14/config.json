@@ -1,0 +1,100 @@
+{
+ "args": {
+  "out": "run14",
+  "updates": 500,
+  "drones": 1024,
+  "steps": 256,
+  "lr": 0.0001,
+  "gamma": 0.995,
+  "lam": 0.95,
+  "epochs": 5,
+  "minibatch": 8192,
+  "clip": 0.2,
+  "threads": 4,
+  "seed": 14,
+  "curriculum": 0.0,
+  "bc": 0,
+  "init": "run9/policy.pt",
+  "ref_amax": [
+   1.0,
+   4.0
+  ],
+  "reset_std": -2.0,
+  "rand": [
+   "act_delay=0,2",
+   "obs_delay=0,3"
+  ],
+  "eval_every": 20,
+  "sim": "level3"
+ },
+ "randomisation": {
+  "mass": [
+   0.028,
+   0.04
+  ],
+  "inertia": [
+   0.8,
+   1.25
+  ],
+  "gain": [
+   0.75,
+   1.25
+  ],
+  "motor_spread": [
+   0.0,
+   0.06
+  ],
+  "kq": [
+   0.8,
+   1.2
+  ],
+  "com": [
+   0.0,
+   0.002
+  ],
+  "motor_tau": [
+   0.015,
+   0.05
+  ],
+  "drag": [
+   0.0,
+   0.3
+  ],
+  "wind": [
+   0.0,
+   0.15
+  ],
+  "gust": [
+   0.0,
+   0.3
+  ],
+  "act_delay": [
+   0,
+   2
+  ],
+  "obs_delay": [
+   0,
+   3
+  ],
+  "pos_noise": [
+   0.0,
+   0.005
+  ],
+  "vel_noise": [
+   0.0,
+   0.03
+  ],
+  "gyro_noise": [
+   0.0,
+   0.05
+  ],
+  "gyro_bias": [
+   0.0,
+   0.02
+  ],
+  "att_noise": [
+   0.0,
+   0.02
+  ]
+ }
+}

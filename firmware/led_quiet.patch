@@ -1,0 +1,143 @@
+diff --git a/src/drivers/src/led.c b/src/drivers/src/led.c
+index 0283ac02..a742e2bb 100644
+--- a/src/drivers/src/led.c
++++ b/src/drivers/src/led.c
+@@ -176,24 +176,12 @@ void ledInit()
+ 
+ bool ledTest(void)
+ {
+-  ledSet(LED_GREEN_L, 1);
+-  ledSet(LED_GREEN_R, 1);
+-  ledSet(LED_RED_L, 0);
+-  ledSet(LED_RED_R, 0);
+-  vTaskDelay(M2T(250));
+-  ledSet(LED_GREEN_L, 0);
+-  ledSet(LED_GREEN_R, 0);
+-  ledSet(LED_RED_L, 1);
+-  ledSet(LED_RED_R, 1);
+-  vTaskDelay(M2T(250));
++  // LED change: no light show at boot, same 500 ms as the stock test.
++  vTaskDelay(M2T(500));
+ 
+   // LED test end
+-  ledSet(LED_GREEN_L, 0);
+-  ledSet(LED_GREEN_R, 0);
+-  ledSet(LED_RED_L, 0);
+-  ledSet(LED_RED_R, 0);
+-  ledSet(LED_BLUE_L, 1);
+-  ledSet(LED_BLUE_NRF, 1);
++  ledSet(LED_BLUE_L, 0);
++  ledSet(LED_BLUE_NRF, 0);
+ 
+   return isInit;
+ }
+diff --git a/src/hal/src/ledseq.c b/src/hal/src/ledseq.c
+index 0b428818..2d2ebb92 100644
+--- a/src/hal/src/ledseq.c
++++ b/src/hal/src/ledseq.c
+@@ -122,7 +122,8 @@ ledseqContext_t seq_linkDown = {
+ };
+ 
+ ledseqStep_t seq_charged_def[] = {
+-  { true, LEDSEQ_WAITMS(1000)},
++  { true, LEDSEQ_WAITMS(500)},
++  {false, LEDSEQ_WAITMS(500)},
+   {    0, LEDSEQ_LOOP},
+ };
+ 
+@@ -132,14 +133,14 @@ ledseqContext_t seq_charged = {
+ };
+ 
+ ledseqStep_t seq_charging_def[] = {
+-  { true, LEDSEQ_WAITMS(200)},
+-  {false, LEDSEQ_WAITMS(800)},
++  { true, LEDSEQ_WAITMS(500)},
++  {false, LEDSEQ_WAITMS(500)},
+   {    0, LEDSEQ_LOOP},
+ };
+ 
+ ledseqContext_t seq_charging = {
+   .sequence = seq_charging_def,
+-  .led = CHG_LED,
++  .led = LED_RED_L,
+ };
+ 
+ ledseqStep_t seq_testPassed_def[] = {
+@@ -262,7 +263,18 @@ void ledseqEnable(bool enable) {
+   ledseqEnabled = enable;
+ }
+ 
++// LED change: routine patterns stay dark. Only charging (red blink), fully charged
++// (blue blink), low battery, self test failure and the crash pattern can light an LED.
++static bool ledseqIsQuiet(const ledseqContext_t *context) {
++  return context == &seq_alive || context == &seq_linkUp || context == &seq_linkDown
++      || context == &seq_calibrated || context == &seq_testPassed;
++}
++
+ bool ledseqRun(ledseqContext_t *context) {
++  if (ledseqIsQuiet(context)) {
++    return true;
++  }
++
+   struct ledseqCmd_s command;
+   command.command = run;
+   command.sequence = context;
+@@ -273,6 +285,10 @@ bool ledseqRun(ledseqContext_t *context) {
+ }
+ 
+ void ledseqRunBlocking(ledseqContext_t *context) {
++  if (ledseqIsQuiet(context)) {
++    return;
++  }
++
+   const led_t led = context->led;
+ 
+   xSemaphoreTake(ledseqMutex, portMAX_DELAY);
+@@ -287,11 +303,7 @@ void ledseqRunBlocking(ledseqContext_t *context) {
+ }
+ 
+ void ledseqSetChargeLevel(const float chargeLevel) {
+-  int onTime = LEDSEQ_CHARGE_CYCLE_TIME_500MA * chargeLevel;
+-  int offTime = LEDSEQ_CHARGE_CYCLE_TIME_500MA - onTime;
+-
+-  seq_charging.sequence[0].action = onTime;
+-  seq_charging.sequence[1].action = offTime;
++  (void)chargeLevel;  // LED change: a steady 1 Hz red blink at every charge level
+ }
+ 
+ bool ledseqStop(ledseqContext_t *context) {
+diff --git a/src/hal/src/pm_stm32f4.c b/src/hal/src/pm_stm32f4.c
+index 85efec64..dbf185a9 100644
+--- a/src/hal/src/pm_stm32f4.c
++++ b/src/hal/src/pm_stm32f4.c
+@@ -454,8 +454,8 @@ void pmTask(void *param)
+           soundSetEffect(SND_BAT_LOW);
+           break;
+         case battery:
+-          ledseqRunBlocking(&seq_charging);
+-          ledseqRun(&seq_charged);
++          ledseqStop(&seq_charging);  // LED change: dark when unplugged
++          ledseqStop(&seq_charged);
+           soundSetEffect(SND_USB_DISC);
+           break;
+         default:
+diff --git a/src/modules/src/system.c b/src/modules/src/system.c
+index 562252e1..d5d522f7 100644
+--- a/src/modules/src/system.c
++++ b/src/modules/src/system.c
+@@ -168,7 +168,6 @@ void systemTask(void *arg)
+   bool pass = true;
+ 
+   ledInit();
+-  ledSet(CHG_LED, 1);
+ 
+ #ifdef CONFIG_DEBUG_QUEUE_MONITOR
+   queueMonitorInit();
+@@ -296,6 +295,7 @@ void systemTask(void *arg)
+     selftestPassed = 1;
+     systemStart();
+     soundSetEffect(SND_STARTUP);
++    ledSet(LED_BLUE_NRF, false);    // LED change: the radio chip lights this one itself
+     ledseqRun(&seq_alive);
+     ledseqRun(&seq_testPassed);
+   }

@@ -1,0 +1,11 @@
+5 robots, 30x30 map, 200 steps, 40 trials from the same starts; weights policy.pt
+policy                   disc. reward    overlap (cells)         coverage
+MARLAS                   4.007 ± 0.157        20.6 ± 1.8     0.921 ± 0.010
+greedy (own beliefs)     3.847 ± 0.228        14.1 ± 2.0     0.928 ± 0.022
+greedy (sees all)        4.385 ± 0.192         7.8 ± 0.9     0.979 ± 0.008
+random                   0.980 ± 0.143        10.4 ± 1.4     0.427 ± 0.028
+
+MARLAS minus each baseline, paired over trials (95% CI):
+  vs greedy (own beliefs) reward +0.160 ± 0.179   overlap +6.5 ± 2.7
+  vs greedy (sees all)    reward -0.378 ± 0.108   overlap +12.8 ± 2.2
+  vs random               reward +3.027 ± 0.153   overlap +10.2 ± 2.6

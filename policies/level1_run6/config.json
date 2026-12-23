@@ -1,0 +1,64 @@
+{
+ "args": {
+  "out": "2026-11-30_level1/run6",
+  "updates": 4000,
+  "worlds": 256,
+  "lr": 0.0003,
+  "gamma": 0.99,
+  "lam": 0.95,
+  "epochs": 5,
+  "minibatch": 4096,
+  "clip": 0.2,
+  "threads": 4,
+  "seed": 6,
+  "init": null,
+  "ego": false,
+  "target": true,
+  "central": false,
+  "rand_starts": 0.0,
+  "horizon": null,
+  "bc": 0,
+  "eval_every": 20
+ },
+ "world": {
+  "dt": 0.05,
+  "decide_s": 0.5,
+  "horizon_s": 15.0,
+  "vmax": 0.3,
+  "min_gap": 0.35,
+  "gap_penalty": 0.05,
+  "fence": 1.2
+ },
+ "randomisation": {
+  "tau": [
+   0.15,
+   0.45
+  ],
+  "wind": [
+   0.0,
+   0.04
+  ],
+  "vel_noise": [
+   0.0,
+   0.03
+  ],
+  "obs_noise": [
+   0.0,
+   0.02
+  ],
+  "delay_steps": [
+   0,
+   3
+  ],
+  "vgain": [
+   0.85,
+   1.1
+  ],
+  "start_jitter": [
+   0.0,
+   0.05
+  ]
+ },
+ "ego": false,
+ "target": true
+}

@@ -1,0 +1,50 @@
+{
+ "hand-made rule (what run 7 copied)": {
+  "score": 0.9723297908684188,
+  "maps": 2000,
+  "maps_under_35_cm": 1613,
+  "maps_under_20_cm": 1095,
+  "closest_m": 0.0007673674602519527,
+  "median_closest_m": 0.17594024410203102
+ },
+ "hand-made rule (what run 7 copied) + shield": {
+  "score": 0.9696870388935046,
+  "maps": 2000,
+  "maps_under_35_cm": 1410,
+  "maps_under_20_cm": 37,
+  "closest_m": 0.0903533744914258,
+  "median_closest_m": 0.317471597631587
+ },
+ "run 6": {
+  "score": 0.9826551214037179,
+  "maps": 2000,
+  "maps_under_35_cm": 4,
+  "maps_under_20_cm": 4,
+  "closest_m": 0.004133813119840375,
+  "median_closest_m": 0.7673160772504433
+ },
+ "run 6 + shield": {
+  "score": 0.9826417012689935,
+  "maps": 2000,
+  "maps_under_35_cm": 2,
+  "maps_under_20_cm": 0,
+  "closest_m": 0.2968383169464488,
+  "median_closest_m": 0.767859538287369
+ },
+ "run 7": {
+  "score": 0.9689065025967951,
+  "maps": 2000,
+  "maps_under_35_cm": 2,
+  "maps_under_20_cm": 0,
+  "closest_m": 0.283856001205916,
+  "median_closest_m": 0.6782412388976264
+ },
+ "run 7 + shield": {
+  "score": 0.9688211686547752,
+  "maps": 2000,
+  "maps_under_35_cm": 3,
+  "maps_under_20_cm": 0,
+  "closest_m": 0.3234469518217215,
+  "median_closest_m": 0.6787372406850416
+ }
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MARLAS from Simulation to Real Crazyflies</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 9.6pt; line-height: 1.24; color: #000; margin: 0; }
+h1 { font-size: 19pt; text-align: center; margin: 0 0 6pt; font-weight: normal; line-height: 1.15; }
+.author { text-align: center; margin-bottom: 11pt; font-size: 10.5pt; }
+.cols { column-count: 2; column-gap: 7mm; text-align: justify; hyphens: auto; }
+h2 { font-size: 10pt; text-align: center; font-weight: normal; font-variant: small-caps; margin: 9pt 0 3pt; break-after: avoid; }
+h3 { font-size: 9.6pt; font-weight: normal; font-style: italic; margin: 6pt 0 2pt; break-after: avoid; }
+p { margin: 0 0 4pt; }
+.abs { font-weight: bold; font-size: 9pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8.3pt; margin: 2pt 0 7pt; text-align: left; hyphens: manual; }
+th, td { padding: 1.4pt 3pt; vertical-align: top; }
+th { border-bottom: .6pt solid #000; border-top: .9pt solid #000; font-weight: normal; font-style: italic; }
+tr:last-child td { border-bottom: .9pt solid #000; }
+.t { break-inside: avoid; margin-top: 5pt; }
+.cap { font-size: 8.3pt; margin: 0 0 2pt; text-align: left; hyphens: manual; }
+figure { margin: 5pt 0 7pt; break-inside: avoid; }
+figure { column-span: all; text-align: center; }
+figure img { width: 126mm; }
+figure .cap { text-align: center; }
+td:not(:first-child) { white-space: nowrap; }
+math[display="block"] { margin: 4pt 0; font-size: 9.8pt; }
+.wide { margin-bottom: 8pt; }
+ol.refs { padding-left: 15pt; font-size: 8.3pt; margin: 0; }
+ol.refs li { margin-bottom: 2pt; text-align: left; hyphens: manual; }
+code { font-size: 8.4pt; }
+</style>
+</head>
+<body>
+<h1>MARLAS from Simulation to Real Crazyflies: Learned Search with Three Small Drones</h1>
+<div class="author">Swarup Patil<br>Independent study with Prof. Sandeep Manjanna, December 2026</div>
+
+<div class="cols">
+<p class="abs"><i>Abstract.</i> Three small drones have a few seconds to collect as much value as possible from a map. I rebuilt MARLAS, a multi-agent
+reinforcement learning (RL) method for this kind of sampling, from the paper, trained a small version only in simulation and
+flew it on three Crazyflies. On three maps the drones collected 87.1% of the map value on average, against 84.3% for a simple rule, with about
+2 cm position error. On 2000 new maps in simulation the learned policy is ahead of the simple rule by 1.4 ± 0.3 points. Then I gave the network
+more of the work in three levels: target points, tilt and thrust, and finally the four motor forces. These three levels work in simulation but
+have not been flown. I also look at how the policies learn to keep the drones apart. A penalty in the reward reduces close passes from 1613 of 2000 maps to 2 to 4, but
+it gives no guarantee, so a safety filter is still needed.</p>
+
+<h2>I. Introduction</h2>
+<p>Drones can measure things like temperature, plants or pollution over an area. The battery is small, so they should go to the interesting
+places first and not measure the same place twice. With several drones this becomes a team problem: they have to split up, and they must not crash into each other.</p>
+<p>Pan, Manjanna and Hsieh solve this with MARLAS (Multi Agent Reinforcement Learning for cooperated Adaptive Sampling) [1]. All robots share one
+neural network, trained with RL. Their code was not public when I started.</p>
+<p>This report has two questions. Does a policy that was only trained in simulation work on real drones? And how much of the flight
+controller can the network take over? The contributions are:</p>
+<p>1) a new implementation of MARLAS with all guessed settings listed,<br>
+2) real flights with three Crazyflies where the policy decides during the flight,<br>
+3) three further levels of control, tested in simulation, with flight scripts and firmware,<br>
+4) an honest look at how safe a learned distance is.</p>
+
+<h2>II. Related Work</h2>
+<p><i>RL.</i> MARLAS uses REINFORCE [2]. For continuous actions I use Proximal Policy Optimization (PPO) [3] with generalized advantage
+estimation (GAE) [4]. <i>Sim to real.</i> If the simulator changes in every episode, the policy has to work for many drones and hopefully also for the
+real one. This is called domain randomisation [5]. Eschmann et al. [6] trained a policy for motor commands that flies a real Crazyflie, so level 3 is
+known to be possible. <i>Safety.</i> A control barrier function (CBF) [7] changes a command as little as possible so that the system stays in
+a safe set. It does not matter whether the command comes from a normal controller or from a network.</p>
+
+<h2>III. Problem</h2>
+<p>The area is 2.5 x 2.5 m with 5 x 5 cells of 0.5 m. A map <math><mi>F</mi></math> gives every cell a value. The maps are random, with 1 to 3 hot spots. They are made on the
+computer, the drones have no real sensor. Three drones start at (-1, 0), (0, 0) and (1, 0) m. Each cell can be collected once.</p>
+<p>In the grid version, drone <math><mi>i</mi></math> moves to one of the 8 neighbour cells in each step. If <math><mi>c</mi></math> drones enter the same cell, the reward is</p>
+<math display="block"><msubsup><mi>r</mi><mi>t</mi><mi>i</mi></msubsup><mo>=</mo><mfrac><mrow><mi>F</mi><mo>(</mo><msubsup><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>i</mi></msubsup><mo>)</mo></mrow><mi>c</mi></mfrac><mo>−</mo><mn>2</mn><mspace width="0.2em"></mspace><mo>[</mo><mi>c</mi><mo>&gt;</mo><mn>1</mn><mo>]</mo><mspace width="2em"></mspace><mtext>(1)</mtext></math>
+<p>and the team maximises the expected discounted mean reward, with <math><mi>γ</mi><mo>=</mo><mn>0.9</mn></math>.</p>
+<p>A drone does not know everything. It keeps a reward map <math><msub><mi>F</mi><mi>i</mi></msub></math> and for every teammate <math><mi>j</mi></math> a belief <math><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></math>, the probability
+of each cell. Out of range, the teammate is assumed to walk randomly. In range, the belief jumps to the real cell. Places where a teammate probably is lose value:</p>
+<math display="block"><msub><mi>F</mi><mi>i</mi></msub><mo>←</mo><msub><mi>F</mi><mi>i</mi></msub><mo>⋅</mo><mtext>clip</mtext><mo>(</mo><mn>1</mn><mo>−</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo><mspace width="1em"></mspace><mtext>(2)</mtext></math>
+
+<h2>IV. Method</h2>
+<h3>A. Grid policy</h3>
+<p>The network sees four maps (reward, teammates, own path, edge of the map) at three resolutions around the drone, plus its own cell: 110 numbers. It
+has two hidden layers with 128 units and gives a probability for each of the 8 moves. All drones share it.</p>
+<p>Training uses REINFORCE. In each update the team plays 40 episodes. With the return <math><msub><mi>G</mi><mi>t</mi></msub></math> of the team reward, the advantage
+<math><msub><mi>A</mi><mi>t</mi></msub></math> is the return minus the mean over the 40 episodes, and the loss is</p>
+<math display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>E</mi><mo>[</mo><mi>log</mi><msub><mi>π</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>|</mo><msub><mi>o</mi><mi>t</mi></msub><mo>)</mo><msub><mi>A</mi><mi>t</mi></msub><mo>]</mo><mo>−</mo><mi>β</mi><mi>H</mi><mo>(</mo><msub><mi>π</mi><mi>θ</mi></msub><mo>)</mo><mspace width="1.2em"></mspace><mtext>(3)</mtext></math>
+<p>with the entropy <math><mi>H</mi></math> and <math><mi>β</mi><mo>=</mo><mn>0.01</mn></math>. Every episode has a new map. I trained four settings for 3000 updates and
+took the best one on 60 validation maps.</p>
+<p>The paper pushes robots away from each other when they are close. For real drones I use a hard rule: a move that brings two drones
+closer than 0.45 m is masked out, in training and in flight.</p>
+
+<h3>B. Level 1: target points</h3>
+<p>The drones move freely. Every 0.5 s the network gives each drone a point in the room. The drone flies towards it with at most 0.3 m/s. The network
+sees 34 numbers: position, velocity, time left, where the other two drones are, and the value left in each cell. In every step of 0.05 s, drone <math><mi>i</mi></math> gets</p>
+<math display="block"><msup><mi>r</mi><mi>i</mi></msup><mo>=</mo><mfrac><mrow><mi>Δ</mi><msup><mi>F</mi><mi>i</mi></msup></mrow><mrow><mo>∑</mo><mi>F</mi></mrow></mfrac><mo>−</mo><mn>0.05</mn><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mo>[</mo><mspace width="0.1em"></mspace><mo>|</mo><msup><mi>x</mi><mi>i</mi></msup><mo>−</mo><msup><mi>x</mi><mi>j</mi></msup><mo>|</mo><mo>&lt;</mo><mn>0.35</mn><mtext> m</mtext><mo>]</mo><mspace width="0.6em"></mspace><mtext>(4)</mtext></math>
+<p>where <math><mi>Δ</mi><msup><mi>F</mi><mi>i</mi></msup></math> is the value it just collected. One close pair costs the team 2 points per second, and the whole map is worth less than 1 point. So being too close is
+always a bad deal, but the episode does not end.</p>
+<p>I compare two runs with the same reward. Run 6 starts from nothing. Run 7 has another seed and first copies a hand-made rule that flies to the
+best nearby cell and ignores the other drones.</p>
+
+<h3>C. Level 2: tilt and thrust</h3>
+<p>One drone follows a moving point. 50 times per second the network gives tilt and thrust, and the firmware does the rest. The radio is late, so the
+network also sees its own last 5 commands. The reward is</p>
+<math display="block"><mi>r</mi><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>d</mi><mo>/</mo><mn>0.1</mn></mrow></msup><mo>−</mo><mn>0.1</mn><mo>|</mo><mi>v</mi><mo>−</mo><msub><mi>v</mi><mi>ref</mi></msub><mo>|</mo><mo>−</mo><mn>0.05</mn><mo>|</mo><msub><mi>a</mi><mi>t</mi></msub><mo>−</mo><msub><mi>a</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>|</mo><mo>−</mo><mo>…</mo><mspace width="0.6em"></mspace><mtext>(5)</mtext></math>
+<p>with the distance <math><mi>d</mi></math> to the point in metres, a small tilt penalty, and -10 for a crash.</p>
+
+<h3>D. Level 3: motor forces</h3>
+<p>The network gives the four motor forces 100 times per second and runs on the drone, in C. The normal PID (proportional, integral, derivative) controller stays ready. If the
+drone is more than 30 cm from the point, tilts more than 35° or spins faster than 20 rad/s, the PID gets it back. In training these limits count as a crash.</p>
+
+<h3>E. Training of levels 1 to 3</h3>
+<p>All three use PPO with GAE. Every episode has a different drone. Mass, motor strength, delays, wind and sensor noise are drawn from wide ranges. The ranges are guesses,
+they were not measured. Levels 2 and 3 start by copying a hand-made controller, because an untrained drone only falls. Table I has the main settings.</p>
+<div class="t"><p class="cap">TABLE I. Training settings.</p>
+<table><tr><th></th><th>Grid</th><th>Level 1</th><th>Level 2</th><th>Level 3</th></tr>
+<tr><td>Algorithm</td><td>REINFORCE</td><td>PPO</td><td>PPO</td><td>PPO</td></tr>
+<tr><td>Decisions per s</td><td>one per cell</td><td>2</td><td>50</td><td>100</td></tr>
+<tr><td>Inputs / outputs</td><td>110 / 8</td><td>34 / 2</td><td>29 / 3</td><td>40 / 4</td></tr>
+<tr><td>Hidden layers</td><td>2 x 128</td><td>2 x 128</td><td>2 x 64</td><td>2 x 64</td></tr>
+<tr><td>Updates</td><td>3000</td><td>4000</td><td>600</td><td>2600</td></tr>
+<tr><td>Discount γ</td><td>0.9</td><td>0.99</td><td>0.99</td><td>0.995</td></tr>
+<tr><td>Learning rate</td><td>1e-3</td><td>3e-4</td><td>3e-4</td><td>3e-4, 1e-4</td></tr></table></div>
+
+<h2>V. Hardware</h2>
+<p>The drones are Crazyflies of about 35 g with a Lighthouse deck, which measures the position from infrared base stations in the room [8]. One radio
+talks to all drones. The firmware is Bitcraze release 2025.02 with one change: the lights stay dark unless they mean something, for example low battery. The PID gains are the
+normal ones.</p>
+<p>In flight, the laptop reads the real positions, rounds them to cells, asks the policy for the next cells and sends them to the drones. All drones land if one leaves the area,
+jumps, drops, loses its link, or if two are closer than 20 cm.</p>
+
+<h2>VI. Results</h2>
+<h3>A. Real flights of the grid policy</h3>
+<p>On 10 November 2026 I flew three maps at 1 m height, once with the network and once with a simple rule. The simple rule always goes to the best
+neighbour cell and has the same 0.45 m rule. Table II shows the results and Fig. 1 one of the maps.</p>
+<div class="t"><p class="cap">TABLE II. Real flights. Value is the share of the whole map.</p>
+<table><tr><th>Map</th><th>Method</th><th>Value</th><th>Error mean / worst</th><th>Closest pair</th></tr>
+<tr><td>A</td><td>network</td><td>91.7%</td><td>2.0 / 3.6 cm</td><td>90 cm</td></tr>
+<tr><td>A</td><td>simple rule</td><td>91.0%</td><td>1.7 / 2.9 cm</td><td>45 cm</td></tr>
+<tr><td>B</td><td>network</td><td>88.6%</td><td>2.3 / 3.7 cm</td><td>86 cm</td></tr>
+<tr><td>B</td><td>simple rule</td><td>82.3%</td><td>2.1 / 3.1 cm</td><td>46 cm</td></tr>
+<tr><td>C</td><td>network</td><td>81.0%</td><td>2.2 / 3.1 cm</td><td>90 cm</td></tr>
+<tr><td>C</td><td>simple rule</td><td>79.6%</td><td>2.2 / 4.2 cm</td><td>46 cm</td></tr></table></div>
+<p>All drones reached all their cells, exactly as in simulation. So for the grid policy the step from simulation to reality is small. The network only
+decides where to go, and the normal controller gets there. The mean is 87.1% against 84.3%, but three maps with one flight each are only a demonstration. One more
+flight with the simple rule on map A was stopped because a drone lost lift and fell. It was repeated.</p>
+<figure><img src="../docs/figures/topview_mapB.png" alt="Tracks of the real flights on map B"><p class="cap">Fig. 1. Real tracks on map B. Left: network. Right: simple rule.</p></figure>
+
+<h3>B. Grid policy in simulation</h3>
+<p>On 2000 new maps the network gets 93.1 ± 0.3% of the best possible value and random moves 50.5 ± 0.4%. The simple rule sometimes has no safe move left. If the run then ends, it gets 83.2%.
+If the drones first try to choose in another order, as in the real flights, it gets 91.8%. The second number is the fair one, so the advantage of the network is
+1.4 ± 0.3 points. The three flown maps do not belong to these 2000. By mistake they were among the 120,000 training maps, each once.</p>
+<p>With the setup of the paper (30 x 30 cells, 5 robots, 200 steps) my network reaches a discounted reward of 4.01 ± 0.16. Random moves get 0.98, a greedy robot with the same
+knowledge 3.85 ± 0.23. The difference to the greedy robot is not significant, so I could not confirm the advantage from [1]. I used one map, one seed and 500 updates, and had to guess several settings.</p>
+
+<h3>C. Level 1 and the distance between drones</h3>
+<p>In 15 s, run 6 collects 98.2% and run 7 97.0% of the map on 200 test maps. An earlier run where the action was a velocity got 92.5%. So choosing a
+point in the room is easier to learn than choosing a velocity.</p>
+<figure><img src="../docs/figures/level1_training.png" alt="Training curves of run 6 and run 7"><p class="cap">Fig. 2. Validation during training. Run 7 starts with a rule that ignores the other drones and learns to keep apart.</p></figure>
+<p>Fig. 2 shows how run 7 learns the distance. After copying the hand-made rule, every validation map has a pass under 0.35 m. After 200 updates of PPO with the penalty of (4) there is none.
+Table III has a larger test. The shield removes the part of the velocity that points at another drone if it is closer than 0.40 m.</p>
+<div class="t"><p class="cap">TABLE III. Distance on 2000 new maps, 15 s, simulation. Number of maps with a pass under 35 and 20 cm.</p>
+<table><tr><th></th><th>Value</th><th>Maps &lt; 35 cm</th><th>Maps &lt; 20 cm</th><th>Closest</th></tr>
+<tr><td>hand-made rule</td><td>97.2%</td><td>1613</td><td>1095</td><td>0.1 cm</td></tr>
+<tr><td>run 6</td><td>98.3%</td><td>4</td><td>4</td><td>0.4 cm</td></tr>
+<tr><td>run 7</td><td>96.9%</td><td>2</td><td>0</td><td>28.4 cm</td></tr>
+<tr><td>run 6 + shield</td><td>98.3%</td><td>2</td><td>0</td><td>29.7 cm</td></tr>
+<tr><td>run 7 + shield</td><td>96.9%</td><td>3</td><td>0</td><td>32.3 cm</td></tr></table></div>
+<p>The penalty works very well on average, but it is not a guarantee. In run 6 two drones would have hit each other. 4 against 2 maps is too few to say
+that run 7 is safer. The shield removes the really close passes and costs almost no value, but it starts late, because a drone needs time to brake. A CBF filter would brake earlier.</p>
+
+<h3>D. Levels 2 and 3</h3>
+<p>Table IV shows both levels with random drones. Level 2 did not crash and follows better than the hand-tuned PID of the simulator. Level 3 follows with 2 to 4 cm error. With targets
+that jump it leaves its limits in 14% of the flights, with smooth targets in 1.7%. Its weak point is delay. If the position is 40 ms late, 84% leave the limits. The real delay
+has not been measured.</p>
+<div class="t"><p class="cap">TABLE IV. Levels 2 and 3 in simulation: share of crashes / mean error. Other = hand-made controller.</p>
+<table><tr><th></th><th>Random</th><th>Hover</th><th>Square</th></tr>
+<tr><td>Level 2, network</td><td>0.0% / 8.7 cm</td><td>0.0% / 3.5 cm</td><td>0.0% / 4.1 cm</td></tr>
+<tr><td>Level 2, PID</td><td>0.5% / 12.1 cm</td><td>0.0% / 5.8 cm</td><td>0.0% / 5.8 cm</td></tr>
+<tr><td>Level 3, network</td><td>14.1% / 3.9 cm</td><td>0.4% / 1.9 cm</td><td>0.2% / 2.0 cm</td></tr>
+<tr><td>Level 3, other</td><td>31.1% / 9.5 cm</td><td>22.9% / 7.5 cm</td><td>22.5% / 6.0 cm</td></tr></table></div>
+
+<h2>VII. Limits</h2>
+<p>Only the grid policy has flown. Levels 1 to 3 are simulation results, and flying them can show problems that the simulators do not have. The value map is made up. There is one training
+seed per policy. The positions in Table II come from the drones themselves. And some drones lost lift in flight for a reason that I did not find.</p>
+
+<h2>VIII. Conclusion</h2>
+<p>A policy that was trained only in simulation chose the cells for three real drones, and the flights went exactly as simulated. On this small map a simple
+rule is almost as good, if it can get out of dead ends. The lower levels work in simulation. The next steps are to fly level 1, to measure the delay of the drones before level 3, and to
+replace the simple shield with a CBF filter, because a penalty alone does not guarantee a distance.</p>
+<p>Code, trained networks, firmware and flight logs: <code>github.com/Swarup2004/marlas-sim-to-real</code></p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>L. Pan, S. Manjanna, M. A. Hsieh, "MARLAS: Multi Agent Reinforcement Learning for cooperated Adaptive Sampling," arXiv:2207.07751, 2022.</li>
+<li>R. J. Williams, "Simple statistical gradient-following algorithms for connectionist reinforcement learning," Machine Learning, vol. 8, pp. 229-256, 1992.</li>
+<li>J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov, "Proximal Policy Optimization Algorithms," arXiv:1707.06347, 2017.</li>
+<li>J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel, "High-Dimensional Continuous Control Using Generalized Advantage Estimation," arXiv:1506.02438, 2015.</li>
+<li>J. Tobin et al., "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World," arXiv:1703.06907, 2017.</li>
+<li>J. Eschmann, D. Albani, G. Loianno, "Learning to Fly in Seconds," arXiv:2311.13081, 2023.</li>
+<li>A. D. Ames et al., "Control Barrier Functions: Theory and Applications," arXiv:1903.11199, 2019.</li>
+<li>A. Taffanel et al., "Lighthouse Positioning System: Dataset, Accuracy, and Precision for UAV Research," arXiv:2104.11523, 2021.</li>
+</ol>
+</div>
+</body>
+</html>
