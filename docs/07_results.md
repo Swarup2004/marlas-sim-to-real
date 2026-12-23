@@ -130,7 +130,6 @@ has not been measured. Measure it before flying level 3.
 
 1. Repair cf1 and cf3 (props, motors) and fly level 1 with the shield.
 2. Replace the shield with a real CBF filter and measure the closest distance again.
-3. Train level 1 with the episode ending at 0.35 m and compare with run 7. About 1 hour.
-4. Measure delay, thrust and lag of the real drones and put the numbers into the simulators.
-5. Then level 2: signs, hover, square. Then level 3 in the same order.
-6. More flights per map, and a real sensor instead of the made-up map.
+3. Measure delay, thrust and lag of the real drones and put the numbers into the simulators.
+4. Then level 2: signs, hover, square. Then level 3 in the same order.
+5. More flights per map, and a real sensor instead of the made-up map.

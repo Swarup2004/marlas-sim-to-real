@@ -94,5 +94,12 @@ that points at the other drone is removed. With the same 2000 maps:
 | Run 7 + shield | 96.9% | 3 | 0 | 32.3 cm |
 
 So it takes away the really close passes and costs almost nothing. It still lets drones a little under 0.40 m, because
-they need time to brake and the positions arrive late. A real CBF filter would start braking earlier. That, or
-ending the training episode at 0.35 m, are the next things I would try.
+they need time to brake and the positions arrive late. A real CBF filter would start braking earlier. That is
+the next thing I would try.
+
+## 3.5 Why does the episode not end at 0.35 m?
+
+Ending the episode like a crash would be another way to train this. We did not use it, because what we have now already does the job:
+with the penalty, run 7 had a pass under 0.35 m on only 2 of 2000 maps and none under 0.20 m, and it still collects 97% of the map.
+In flight the shield and the landing at 20 cm come on top. We did not train the other version, so this is not a comparison
+of the two.
