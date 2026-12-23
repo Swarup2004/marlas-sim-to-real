@@ -24,9 +24,11 @@ In the real flights the closest pair was 86 to 90 cm with MARLAS and 45 to 46 cm
 Each drone sees where the other two are (4 of its 34 inputs). Being closer than 0.35 m to another drone costs 0.05 per
 0.05 s, for both drones:
 
-$$r^i = \text{share of the map just collected} - 0.05 \cdot \#\{j \ne i : |x^i - x^j| < 0.35\}$$
+```math
+r^i = \text{share of the map just collected} - 0.05 \cdot \#\{j \ne i : |x^i - x^j| < 0.35\}
+```
 
-A close pair costs the team $2 \times 0.05 / 0.05\,\text{s} = 2$ points per second. The whole map is worth less than 1 point.
+A close pair costs the team $2 \times 0.05 / 0.05\text{ s} = 2$ points per second. The whole map is worth less than 1 point.
 So half a second too close already costs more than everything there is to collect. It is about as bad as a crash,
 but the episode does **not** stop there. The policy is not told how to keep apart. It finds out that paths with distance score better.
 
@@ -76,7 +78,9 @@ I chose run 7 for the flight script because it had no pass under 35 cm on the 20
 policy and the drone and changes the command as little as possible, so that the distance stays large enough.
 With $h = |x^i - x^j|^2 - d^2$ (positive = far enough) it asks for
 
-$$\dot h \ge -\alpha h$$
+```math
+\dot h \ge -\alpha h
+```
 
 and picks the velocity closest to what the policy wanted that satisfies this. None of the policies here was trained with one.
 

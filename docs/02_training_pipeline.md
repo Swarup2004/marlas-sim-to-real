@@ -42,7 +42,9 @@ use `--first-map 1000000`. Level 1 does not have this problem.
 3. Advantage: $A_t = G_t - \text{mean of } G_t \text{ over the 40 episodes}$, then divided by its standard deviation.
 4. Make moves with a positive advantage more likely:
 
-$$L = -\frac{1}{n}\sum \log \pi_\theta(a_t \mid o_t)\, A_t \;-\; \beta\,H(\pi_\theta)$$
+```math
+L = -\frac{1}{n}\sum \log \pi_\theta(a_t \mid o_t)\, A_t \;-\; \beta\,H(\pi_\theta)
+```
 
 $H$ is the entropy, it keeps the policy from settling on one move too early. Four settings are trained
 ($\gamma$ 0.9 or 0.99, $\beta$ 0 or 0.01). Validation picks the best one: $\gamma = 0.9$, $\beta = 0.01$, after 1400
@@ -61,11 +63,15 @@ more decisions, so they use PPO with a second network that estimates the value $
 
 Advantage (GAE):
 
-$$\delta_t = r_t + \gamma V(o_{t+1}) - V(o_t), \qquad A_t = \delta_t + \gamma\lambda A_{t+1}$$
+```math
+\delta_t = r_t + \gamma V(o_{t+1}) - V(o_t), \qquad A_t = \delta_t + \gamma\lambda A_{t+1}
+```
 
 Loss, with $\rho = \pi_{new}(a|o) / \pi_{old}(a|o)$:
 
-$$L = -\mathbb{E}\big[\min(\rho A,\ \mathrm{clip}(\rho, 0.8, 1.2)\, A)\big] + 0.5\ \mathbb{E}\big[(V - G)^2\big]$$
+```math
+L = -\mathbb{E}\big[\min(\rho A,\ \mathrm{clip}(\rho, 0.8, 1.2)\, A)\big] + 0.5\ \mathbb{E}\big[(V - G)^2\big]
+```
 
 The clip stops the policy from changing too much in one update. The action is drawn from a normal distribution
 around the network's output. The network also learns how wide that is, and in flight only the middle is used.

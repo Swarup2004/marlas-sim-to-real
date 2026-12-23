@@ -39,7 +39,9 @@ Between meetings the teammate is assumed to walk randomly to one of the 8 neighb
 the belief jumps to its real cell and both share their recent paths. Places where a teammate probably is become
 less valuable:
 
-$$F_i \leftarrow F_i \cdot \mathrm{clip}\Big(1 - \sum_{j \ne i} b_{ij},\ 0,\ 1\Big)$$
+```math
+F_i \leftarrow F_i \cdot \mathrm{clip}\Big(1 - \sum_{j \ne i} b_{ij},\ 0,\ 1\Big)
+```
 
 **Observation: 110 numbers.** Four maps (reward, teammates, own history, "is on the map") are looked at around the
 drone at three sizes: blocks of 1, 3 and 9 cells, 3 x 3 blocks each. So near cells are seen exactly and far ones as
@@ -49,11 +51,15 @@ averages. That is $4 \times 3 \times 9 = 108$, plus the drone's row and column. 
 
 **Reward.** The value of the cell it enters. Two drones entering the same cell share the value and pay a penalty:
 
-$$r^i_t = \frac{F(x^i_{t+1})}{c} - 2\,[c > 1], \qquad c = \text{drones in that cell}$$
+```math
+r^i_t = \frac{F(x^i_{t+1})}{c} - 2\,[c > 1], \qquad c = \text{drones in that cell}
+```
 
 **Goal.** Maximise the expected discounted team reward, with $\gamma = 0.9$:
 
-$$J(\theta) = \mathbb{E}\Big[\sum_{t=0}^{H-1} \gamma^t\ \tfrac{1}{N}\sum_{i=1}^{N} r^i_t\Big]$$
+```math
+J(\theta) = \mathbb{E}\Big[\sum_{t=0}^{H-1} \gamma^t\ \tfrac{1}{N}\sum_{i=1}^{N} r^i_t\Big]
+```
 
 **Network.** 110 → 128 → 128 → 8, tanh, softmax at the end.
 
@@ -79,13 +85,17 @@ are relative to it (4), value left in each of the 25 cells (25).
 
 **Action.** A point $g^i$ in the room, every 0.5 s. The drone flies towards it with
 
-$$v = 2\,(g - x), \qquad |v| \le 0.3 \text{ m/s}$$
+```math
+v = 2\,(g - x), \qquad |v| \le 0.3 \text{ m/s}
+```
 
 The policy may change the point before the drone gets there.
 
 **Reward** for drone $i$ in each 0.05 s simulation step:
 
-$$r^i = \frac{\text{value it just collected}}{\text{value of the whole map}} \;-\; 0.05 \cdot \#\{\,j \ne i : |x^i - x^j| < 0.35 \text{ m}\,\}$$
+```math
+r^i = \frac{\text{value it just collected}}{\text{value of the whole map}} \;-\; 0.05 \cdot \#\{\,j \ne i : |x^i - x^j| < 0.35 \text{ m}\,\}
+```
 
 All three drones are trained on the sum over the team. A flight is 15 s, so 30 decisions. $\gamma = 0.99$.
 
@@ -103,7 +113,9 @@ see what it already asked for but does not feel yet.
 
 **Reward per step**, with $d$ the distance to the target point:
 
-$$r = e^{-d/0.1} - 0.1\,|v - v_{target}| - 0.05\,|a_t - a_{t-1}| - 0.05\,|tilt| / 15°$$
+```math
+r = e^{-d/0.1} - 0.1\,|v - v_{target}| - 0.05\,|a_t - a_{t-1}| - 0.05\,|tilt| / 15°
+```
 
 and $-10$ for a crash, which ends the episode. A crash here is: touching the floor, more than 0.6 m from the target,
 tilt over 0.7 rad, or leaving the area.
@@ -121,7 +133,9 @@ rates (3), integral of the error (3), last 4 commands (16).
 
 **Reward.** As level 2, with extra terms for spinning, a wrong heading and, from 20° on, for tilting:
 
-$$r = e^{-d/0.1} - 0.1\,|v - v_{target}| - 0.02\,|\omega| - 0.2\,(1 - \cos\psi) - 0.05\,|a_t - a_{t-1}| - \frac{\max(0,\ tilt - 20°)}{15°}$$
+```math
+r = e^{-d/0.1} - 0.1\,|v - v_{target}| - 0.02\,|\omega| - 0.2\,(1 - \cos\psi) - 0.05\,|a_t - a_{t-1}| - \frac{\max(0,\ tilt - 20°)}{15°}
+```
 
 ($\cos\psi$ is the entry of the rotation matrix that is 1 when the nose points the right way.)
 A crash gives $-10$. The limits are the ones where the real drone would switch back to its normal controller:
